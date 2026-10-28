@@ -230,32 +230,51 @@ rgf() {
 custom-atuin-history-widget() {
   local selected
   setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2> /dev/null
-  selected=$(atuin search --exit 0 --reverse --format "{relativetime}\t{time}\t{host}\t{exit}\t{command}" \
-      | awk -F'\t' -v cols="$(tput cols)" '
-        function emit(    r, d, h, e, c, remaining) {
-            r = sprintf("%-5s",  p_rel);
-            d = sprintf("%-16s", p_dt);
-            h = sprintf("%-20s", p_host);
-            e = sprintf("%-3s",  p_exit);
-            remaining = cols - 52;
-            if (remaining < 10) remaining = 10;
-            c = p_cmd;
-            if (length(c) > remaining) c = substr(c, 1, remaining - 3) "...";
-            printf "\033[36m%s\t\033[36m%s\t\033[33m%s\t\033[32m%s\t\033[35m%s\033[0m\n",
-                   r, d, h, e, c;
+  selected=$(atuin search --reverse --format "{author}\t{time}\t{host}\t{directory}\t{exit}\t{command}" \
+      | awk -F'\t' -v me="$USER" '
+        # First column: a glyph for who ran the command (same glyphs and colors as CTRL-T): a person,
+        # or the agent harness named in the author field. Nerd Font glyphs (agents need >= 3.5.0).
+        function who(a,    l) {
+            if (a == "" || a == me) return "\033[38;5;250m\357\200\207 \033[0m";             # nf-fa-user
+            l = tolower(a);
+            if (l ~ /claude/)   return "\033[38;5;173m\356\262\202 \033[0m";                # nf-cod-claude
+            if (l ~ /codex|openai/) return "\033[38;5;35m\356\262\201 \033[0m";             # nf-cod-openai
+            if (l ~ /^pi$|^pi[-_]/) return "\033[38;5;111m\356\210\254 \033[0m";            # nf-fae-pi
+            if (l ~ /opencode/) return "\033[38;5;250mOC\033[0m";
+            return "\033[38;5;250m\356\270\215 \033[0m";                                    # nf-fa-robot
         }
-        NF >= 5 {
+        # Columns are tab-separated fields: glyph, time, host, directory, command, then the full
+        # command again as a hidden last field. fzf runs with --tabstop=1 (a tab is one cell, so
+        # columns stay aligned) and --freeze-left=4, so when a match sits at the end of a long
+        # command, fzf scrolls only the command and leaves the first four columns in place. fzf
+        # clips long lines itself, so the pasted command is never truncated.
+        # The command is magenta, or italic muted red when it failed (non-zero exit code).
+        function emit(    g, d, h, w, n, parts, c) {
+            g = who(p_author);
+            d = substr(p_dt, 6, 11);     # "MM-DD HH:MM", as in CTRL-T
+            h = p_host;
+            sub(/\.neptune$/, "", h);   # drop the common domain so hosts fit the column
+            h = sprintf("%-24.24s", h);
+            n = split(p_dir, parts, "/");  # last path component, as in CTRL-T
+            w = parts[n]; if (w == "") w = p_dir;
+            w = sprintf("%-16.16s", w);
+            c = (p_exit == "0") ? "35" : "3;38;5;167";
+            gsub(/\t/, " ", p_cmd);
+            printf "%s\t\033[36m%s\t\033[33m%s\t\033[32m%s\t\033[%sm%s\033[0m\t%s\n",
+                   g, d, h, w, c, p_cmd, p_cmd;
+        }
+        NF >= 6 {
             if (pending) emit();
             pending = 1;
-            p_rel = $1; p_dt = $2; p_host = $3; p_exit = $4;
-            p_cmd = $5;
-            for (i = 6; i <= NF; i++) p_cmd = p_cmd "\t" $i;
+            p_author = $1; p_dt = $2; p_host = $3; p_dir = $4; p_exit = $5;
+            p_cmd = $6;
+            for (i = 7; i <= NF; i++) p_cmd = p_cmd "\t" $i;
             next;
         }
         pending { p_cmd = p_cmd " " $0 }
         END { if (pending) emit() }
       ' \
-      | fzf --ansi --delimiter='\t' \
+      | fzf --ansi --delimiter='\t' --with-nth=1..5 --tabstop=1 --freeze-left=4 \
           --layout=reverse \
           --height=40% \
           --tiebreak=index \
@@ -276,9 +295,68 @@ custom-atuin-history-widget() {
   return $ret
 }
 
+# CTRL-T - Search atuin threads (coding agent sessions) with fzf. fzf's own filtering is off: every
+# keystroke re-runs atuin's full-text search through `atuin-threads-rows` (in ~/.local/bin), which
+# also holds the host-id -> name table. An empty query lists the newest threads.
+# Enter resumes the selected thread, Tab pastes `atuin resume <id>` on the command line.
+custom-atuin-threads-widget() {
+  local selected
+  setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2> /dev/null
+  # Colorizer for the preview: `atuin threads show` prints no colors when piped, so add them.
+  # Exported (local -x) so fzf's preview shell can pass it to awk.
+  local -x ATUIN_THREADS_PREVIEW_AWK='
+    BEGIN { esc = sprintf("%c", 27); rs = esc "[0m"; meta = 1 }
+    meta && $0 == "" { meta = 0; print; next }
+    meta { printf "%s[36m%s%s%s\n", esc, substr($0, 1, 12), rs, substr($0, 13); next }
+    /^── / {
+      c = "1;37"
+      if ($2 == "user") c = "1;32"
+      else if ($2 == "assistant") c = "1;35"
+      else if ($2 == "tool") c = "1;33"
+      else if ($2 == "system") c = "1;31"
+      printf "%s[%sm%s%s\n", esc, c, $0, rs; next
+    }
+    /^\[[a-z-]+[^]]*\]/ {
+      n = index($0, "]"); tag = substr($0, 1, n); rest = substr($0, n + 1)
+      c = "90"
+      if (tag ~ /^\[tool-call/) c = "1;36"
+      else if (tag ~ /^\[tool-result/) c = "32"
+      else if (tag ~ /^\[tool-error/) c = "1;31"
+      else if (tag ~ /^\[thinking/) c = "2;3;35"
+      printf "%s[%sm%s%s%s\n", esc, c, tag, rs, rest; next
+    }
+    { print }
+  '
+  selected=$(atuin-threads-rows \
+      | fzf --ansi --disabled --delimiter='\t' --with-nth=1 \
+          --bind 'change:reload:sleep 0.2; atuin-threads-rows {q}' \
+          --layout=reverse \
+          --height=60% \
+          --tiebreak=index \
+          --prompt='threads> ' \
+          --header='full-text search | enter: resume | tab: paste command' \
+          --preview 'atuin threads show {-1} --style pretty 2>/dev/null | head -300 | awk "$ATUIN_THREADS_PREVIEW_AWK"' \
+          --preview-window 'right,50%,wrap' \
+          --expect=tab,enter \
+          )
+  local ret=$?
+  if [ -n "$selected" ]; then
+    local key=$(head -1 <<< "$selected")
+    local line=$(tail -n1 <<< "$selected")
+    BUFFER="atuin resume ${line##*$'\t'}"
+    CURSOR=${#BUFFER}
+    if [[ "$key" == "enter" ]]; then
+      zle accept-line
+    fi
+  fi
+  zle reset-prompt
+  return $ret
+}
+
 # Only works in Zsh
 if [[ "$CURRENT_SHELL" == "zsh" || "$SHELL" == *zsh* ]]; then
   zle -N custom-atuin-history-widget
+  zle -N custom-atuin-threads-widget
   # ^R is bound inside zvm_after_init() in .zshrc, after zsh-vi-mode
   # reinitializes keymaps, so it is not overwritten by that plugin.
 fi

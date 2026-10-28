@@ -28,7 +28,13 @@ if [ -x "$(command -v atuin)" ]; then
     # I now need to set the environment variable ATUIN_NOBIND to true.
     export ATUIN_NOBIND="true"
     # Override hostname inside distrobox containers so history is distinguishable from the host.
-    [ -n "$CONTAINER_ID" ] && export ATUIN_HOST_NAME="${CONTAINER_ID}.$(hostname)"
+    # Containers with their own network namespace already have a hostname of the form
+    # <container>.<host>, so strip the prefix before adding it to avoid duplicating it.
+    if [ -n "$CONTAINER_ID" ]; then
+        _atuin_h="$(hostname)"
+        export ATUIN_HOST_NAME="${CONTAINER_ID}.${_atuin_h#${CONTAINER_ID}.}"
+        unset _atuin_h
+    fi
     # Work containers must never sync history or threads to the remote server.
     case "$CONTAINER_ID" in
         work-dev|work-vpn)

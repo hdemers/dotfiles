@@ -104,6 +104,9 @@ function zvm_after_init() {
   # Bind after zsh-vi-mode so it is not overwritten by that plugin.
   bindkey '^R' custom-atuin-history-widget
   bindkey -M viins '^R' custom-atuin-history-widget
+  # CTRL-T: fuzzy search atuin threads (replaces fzf's file widget on this key).
+  bindkey '^T' custom-atuin-threads-widget
+  bindkey -M viins '^T' custom-atuin-threads-widget
 }
 
 zinit light jeffreytse/zsh-vi-mode

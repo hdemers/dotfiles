@@ -1,0 +1,65 @@
+#!/bin/bash
+# vim: filetype=bash
+#
+# Print atuin threads as rows for fzf (used by the CTRL-T widget in .shellrc.d/30-functions.sh):
+#
+#   <agent glyph> <MM-DD HH:MM> <host> <directory> <title or match>\t<atuin thread id>
+#
+# With no argument, lists the newest threads. With a query, runs atuin's full-text search
+# (`atuin threads search`) and shows the matching snippet. The thread id is the last tab-separated
+# field so fzf can hide it.
+#
+# The CLI doesn't expose the host a thread was captured on, so it's read from atuin's threads.db
+# (needs sqlite3; without it the host column is blank). Hosts not listed in HOST_NAMES below show
+# the last 8 digits of their host id. List the ids with:
+#   sqlite3 -readonly ~/.local/share/atuin/threads.db 'select host_id, count(*) from sessions group by 1'
+
+HOST_NAMES='{
+  "01947167-c09c-7ef0-81b5-0c2fb1e6c528": "ubuntu",
+  "019ed766-8003-7f10-a0ca-fe6fb9957c33": "work-dev"
+}'
+
+threads_db="${XDG_DATA_HOME:-$HOME/.local/share}/atuin/threads.db"
+limit="${ATUIN_THREADS_LIMIT:-50}"
+
+query="${1:-}"
+if [[ -z "${query//[[:space:]]/}" ]]; then
+    source_cmd=(atuin threads list --style ndjson)
+else
+    read -r -a words <<< "$query"
+    source_cmd=(atuin threads search --limit "$limit" --style ndjson -- "${words[@]}")
+fi
+
+# Host id -> display name map, resolved once by a separate jq (doing it inside the per-thread
+# program is quadratic). Passed as a file: it can be too big for an argument.
+"${source_cmd[@]}" 2> /dev/null \
+    | jq -r --slurpfile hosts <(sqlite3 -readonly -separator $'\t' "$threads_db" \
+            "select lower(hex(atuin_id)), host_id from sessions" 2> /dev/null \
+        | jq -Rn --argjson names "$HOST_NAMES" \
+            'reduce (inputs | split("\t")) as $r ({}; .[$r[0]] = ($names[$r[1]] // ($r[1] | gsub("-"; "") | .[-8:])))' 2> /dev/null) '
+        def clean: gsub("[\\t\\r\\n]+"; " ") | gsub("<[^>]*>"; "") | gsub("  +"; " ");
+        def pad($n): .[0:$n] | . + ("                    "[length:$n]);
+        # Nerd Font glyphs (>= 3.5.0): nf-cod-claude, nf-cod-openai, nf-fae-pi. Padded to 2 cells.
+        def agent: {"claude-code":"\uec82 ","codex":"\uec81 ","opencode":"OC","pi":"\ue22c "}[.] // .;
+        # ANSI colors, as in the CTRL-R widget (fzf runs with --ansi). Agents get their own color.
+        def c($code): "\u001b[" + $code + "m" + . + "\u001b[0m";
+        def agentc: ({"claude-code":"38;5;173","codex":"38;5;35","opencode":"38;5;250","pi":"38;5;111"}[.] // "37") as $col
+            | agent | c($col);
+        # `list` rows are the session itself; `search` rows wrap it as {session, title, preview}.
+        def text: if type == "object" then (.text // "") else (. // "") end;
+        (.session // .) as $s
+        | (.title | text | clean) as $title
+        | (.preview | text | clean) as $preview
+        | (if .session then
+              (if $title != "" then $title + " · " + $preview else $preview end)
+           else
+              (if $title != "" then $title else $preview end)
+           end | .[0:200]) as $desc
+        | [ ($s.harness | agentc),
+            ($s.updated_at | sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z") | fromdateiso8601 | localtime | strftime("%m-%d %H:%M") | c("36")),
+            ((($hosts[0] // {})[$s.atuin_id] // "") | pad(10) | c("33")),
+            (($s.cwd // "") | split("/") | last | pad(16) | c("32")),
+            ($desc | c("35")) ]
+          # Visible columns are joined by single spaces (a tab would expand to the next tab stop),
+          # followed by the hidden thread id as the last tab-separated field.
+          | join(" ") + "\t" + $s.atuin_id'

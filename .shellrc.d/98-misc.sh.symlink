@@ -29,6 +29,13 @@ if [ -x "$(command -v atuin)" ]; then
     export ATUIN_NOBIND="true"
     # Override hostname inside distrobox containers so history is distinguishable from the host.
     [ -n "$CONTAINER_ID" ] && export ATUIN_HOST_NAME="${CONTAINER_ID}.$(hostname)"
+    # Work containers must never sync history or threads to the remote server.
+    case "$CONTAINER_ID" in
+        work-dev|work-vpn)
+            export ATUIN_AUTO_SYNC=false
+            export ATUIN_DAEMON__SYNC_FREQUENCY=0
+            ;;
+    esac
     eval "$(atuin init $CURRENT_SHELL --disable-up-arrow --disable-ctrl-r)"
 else
     echo "Atuin is not installed, shell history won't be captured."

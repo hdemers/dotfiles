@@ -327,6 +327,9 @@ custom-atuin-threads-widget() {
     }
     { print }
   '
+  # Inside a distrobox, atuin-threads-rows only lists this distrobox's threads (see that script).
+  local scope=""
+  [[ -n "$CONTAINER_ID" && "$ATUIN_THREADS_SCOPE" != "all" ]] && scope=" ($CONTAINER_ID only)"
   selected=$(atuin-threads-rows \
       | fzf --ansi --disabled --delimiter='\t' --with-nth=1 \
           --bind 'change:reload:sleep 0.2; atuin-threads-rows {q}' \
@@ -334,7 +337,7 @@ custom-atuin-threads-widget() {
           --height=60% \
           --tiebreak=index \
           --prompt='threads> ' \
-          --header='full-text search | enter: resume | tab: paste command' \
+          --header="full-text search$scope | enter: resume | tab: paste command" \
           --preview 'atuin threads show {-1} --style pretty 2>/dev/null | head -300 | awk "$ATUIN_THREADS_PREVIEW_AWK"' \
           --preview-window 'right,50%,wrap' \
           --expect=tab,enter \

@@ -386,7 +386,14 @@ return {
 
       vim.api.nvim_create_autocmd('VimLeavePre', {
         callback = function()
-          resession.save(vim.fn.getcwd(), { dir = 'dirsession', notify = false })
+          local session_name = vim.fn.getcwd()
+          -- Close transient jj-log views before serializing the remaining tabs.
+          -- Do not load the plugin just to close it, or do this during autosave.
+          local jujutsu = package.loaded.jujutsu
+          if jujutsu and jujutsu.close_all then
+            jujutsu.close_all()
+          end
+          resession.save(session_name, { dir = 'dirsession', notify = false })
         end,
       })
     end,

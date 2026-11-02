@@ -268,4 +268,9 @@ return {
   },
   { 'smit4k/shale.nvim' },
   { 'mhartington/oceanic-next' },
+  {
+    'rose-pine/neovim',
+    name = 'rose-pine',
+    enabled = false,
+  },
 }

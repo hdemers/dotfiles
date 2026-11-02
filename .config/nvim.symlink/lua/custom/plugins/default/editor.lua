@@ -825,4 +825,23 @@ return {
       display_mode = 'inline',
     },
   },
+  {
+    'LintaoAmons/scratch.nvim',
+    event = 'VeryLazy',
+
+    keys = {
+      {
+        '<leader>sT',
+        '<cmd>ScratchOpen<cr>',
+        { silent = true, desc = 'Open scratch file' },
+      },
+    },
+    config = function()
+      require('scratch').setup {
+        scratch_file_dir = vim.fn.stdpath 'cache' .. '/scratch',
+        file_picker = 'snacks',
+        filetypes = { 'md', 'py' },
+      }
+    end,
+  },
 }

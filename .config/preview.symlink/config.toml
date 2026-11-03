@@ -1,0 +1,28 @@
+# preview config (spec #73, ticket #74): replicates the old hardcoded
+# search behavior with the user-configurable query.
+#
+# The three hardcoded searches are replaced by one query: the org
+# scoping and the role qualifiers live in the query, and {S} is
+# substituted with the local calendar date minus since-days on each
+# refresh, so the updated:> window keeps sliding.
+
+# Old owners = ["GrubhubProd", "food-truck"], folded into the query.
+# Old include-teams = false: the direct-only user-review-requested
+# qualifier.
+query = """
+type:pr state:open updated:>{S}
+(user:GrubhubProd OR user:food-truck)
+(author:@me OR review-requested:@me OR reviewed-by:@me)
+"""
+
+# Old since-days = 30.
+since-days = 30
+
+# Old limit was 30 per search across three searches. With one query the
+# limit is the total pool, so 90 keeps the old capacity.
+limit = 90
+
+[hooks.integrate]
+command = "jenkins integrate -p {pr_number}"
+key = "i"
+

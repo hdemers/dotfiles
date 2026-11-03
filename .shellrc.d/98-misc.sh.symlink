@@ -40,6 +40,10 @@ if [ -x "$(command -v atuin)" ]; then
         work-dev|work-vpn)
             export ATUIN_AUTO_SYNC=false
             export ATUIN_DAEMON__SYNC_FREQUENCY=0
+            # Keep the daemon socket inside this container's own $HOME even if
+            # ~/.atuin/config.toml breaks and Atuin regenerates a default config,
+            # whose socket (/tmp/atuin-$UID/atuin.sock) is shared by all boxes.
+            export ATUIN_DAEMON__SOCKET_PATH="$HOME/.local/share/atuin/atuin.sock"
             ;;
     esac
     eval "$(atuin init $CURRENT_SHELL --disable-up-arrow --disable-ctrl-r)"

@@ -263,11 +263,9 @@ keybinds clear-defaults=true {
           }
         }
         bind "Alt s" {
-            MoveFocus "right";
-            Run "bash" "-ic" "direnv exec . pi" {
-                close_on_exit true;
-                stacked true;
-                name "π";
+            // Trigger cproject in the background: no temporary terminal pane.
+            MessagePlugin "file:/home/hdemers/Projets/workbench/projects/zellij-plugins/zellij-pi-launcher/dist/zellij-pi-launcher.wasm" {
+                name "open-pi";
             };
             SwitchToMode "locked";
         }
@@ -416,6 +414,7 @@ plugins {
 // eg. "file:/path/to/my-plugin.wasm"
 // eg. "https://example.com/my-plugin.wasm"
 load_plugins {
+    "file:/home/hdemers/Projets/workbench/projects/zellij-plugins/zellij-pi-launcher/dist/zellij-pi-launcher.wasm"
 }
  
 // Use a simplified UI without special fonts (arrow glyphs)

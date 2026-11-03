@@ -9,8 +9,9 @@ layout {
             }
             pane name="zsh"
         }
-        pane size="33%" name="π" command="zsh" {
-            args "-ic" "eval \"$(direnv export zsh)\"; pi; exec zsh -i"
+        // cproject fills this column after recovery is selected or skipped.
+        pane size="33%" name="cproject: Pi pending" command="sleep" {
+            args "infinity"
         }
     }
 }

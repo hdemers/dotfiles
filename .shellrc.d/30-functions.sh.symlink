@@ -297,11 +297,13 @@ custom-atuin-history-widget() {
 
 # CTRL-T - Search atuin threads (coding agent sessions) with fzf. fzf's own filtering is off: every
 # keystroke re-runs atuin's full-text search through `atuin-threads-rows` (in ~/.local/bin), which
-# also holds the host-id -> name table. An empty query lists the newest threads.
-# Enter resumes the selected thread, Tab pastes `atuin resume <id>` on the command line.
+# also handles host scope filtering. An empty query lists the newest threads.
+# Enter opens the selected local Pi session with cproject in its recorded working directory.
+# Tab pastes the same command. Atuin is only used for search and preview.
 custom-atuin-threads-widget() {
   local selected
-  setopt localoptions noglobsubst noposixbuiltins pipefail no_aliases 2> /dev/null
+  # Use function-local nullglob instead of (N) so this shared file also parses in Bash.
+  setopt localoptions nullglob noglobsubst noposixbuiltins pipefail no_aliases 2> /dev/null
   # Colorizer for the preview: `atuin threads show` prints no colors when piped, so add them.
   # Exported (local -x) so fzf's preview shell can pass it to awk.
   local -x ATUIN_THREADS_PREVIEW_AWK='
@@ -346,7 +348,31 @@ custom-atuin-threads-widget() {
   if [ -n "$selected" ]; then
     local key=$(head -1 <<< "$selected")
     local line=$(tail -n1 <<< "$selected")
-    BUFFER="atuin resume ${line##*$'\t'}"
+    # Hidden fields: cwd, harness, native session id, then atuin id (used by the preview).
+    local -a fields session_files
+    fields=("${(@ps:\t:)line}")
+    local directory="${fields[2]}" harness="${fields[3]}" session_id="${fields[4]}"
+    if [[ "$harness" != "pi" ]]; then
+      zle reset-prompt
+      zle -M "cproject only supports Pi sessions (selected: $harness)"
+      return 1
+    fi
+    if [[ ! -d "$directory" ]]; then
+      zle reset-prompt
+      zle -M "Session directory is not available locally: $directory"
+      return 1
+    fi
+    # Pi names transcripts <timestamp>_<session-id>.jsonl under per-project directories.
+    local agent_dir="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+    if [[ -n "$session_id" ]]; then
+      session_files=("$agent_dir"/sessions/*/*_"$session_id".jsonl)
+    fi
+    if (( ${#session_files} == 0 )); then
+      zle reset-prompt
+      zle -M "Pi session file is not available locally: $session_id"
+      return 1
+    fi
+    BUFFER="cproject ${(q)directory} --session ${(q)session_files[1]}"
     CURSOR=${#BUFFER}
     if [[ "$key" == "enter" ]]; then
       zle accept-line

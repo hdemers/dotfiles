@@ -95,6 +95,14 @@ M.simple_tabline = function()
       end
     end
 
+    -- ShowMe names belong to tabs, so switching panes/files keeps the label.
+    local tour_name = vim.fn.gettabvar(i, 'show_me_name', '')
+    if type(tour_name) == 'string' and tour_name ~= '' then
+      filename = tour_name
+    end
+    -- Labels are literal text, not statusline/tabline directives.
+    filename = filename:gsub('%%', '%%%%')
+
     -- Add the filename with buffer and window count
     if normal_buffer_count > 1 then
       s = s .. ' ' .. filename .. ' [' .. normal_buffer_count .. '] '

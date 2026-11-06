@@ -826,10 +826,23 @@ return {
     },
   },
   {
-    'kais-radwan/ascii-mermaid',
+    'cavanaug/render-markdown-mermaid.nvim',
     ft = 'markdown',
+    dependencies = {
+      'nvim-treesitter/nvim-treesitter',
+      'MeanderingProgrammer/render-markdown.nvim',
+    },
     opts = {
-      display_mode = 'inline',
+      -- Keep the render-markdown.nvim setup above; don't let this plugin override it.
+      auto_setup_render_markdown = false,
+      placement = 'below',
+      replace = true,
+      -- The plugin only knows selkie/bm/termaid/mermaid-ascii/merman-cli, and picks the
+      -- argv from the executable's name. 'selkie' as an extra argument makes it use the
+      -- selkie argv (`-i - -e ascii -o -`), which `sh -c` ignores as positional
+      -- parameters, so mermaid-term (uv tool install mermaid-term) reads the diagram on
+      -- stdin. `-w` is the maximum diagram width; wider ones fall back to framed source.
+      cmd = { 'sh', '-c', 'exec mermaid-term -w 110 -', 'selkie' },
     },
   },
   {

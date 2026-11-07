@@ -43,7 +43,7 @@
 <Super>c,work-dev-google-chrome.desktop,,/.*Google Chrome.*/
 
 # Messages
-<Super>i,gtk-launch com.google.Chrome.flextop.chrome-hpfldicfbfomlpcikngkocigghgafkph-Default.desktop,,Messages for web
+<Super>i,gtk-launch com.google.Chrome.flextop.chrome-hpfldicfbfomlpcikngkocigghgafkph-Default.desktop,,Messages
 
 # Google Calendar
 <Super>a,flatpak run org.gnome.Calendar,org.gnome.Calendar,

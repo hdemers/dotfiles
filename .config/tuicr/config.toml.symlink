@@ -1,0 +1,36 @@
+theme = "tokyo-night-storm"
+diff_view = "side-by-side"   # or "unified"
+ignore_whitespace = false    # ignore all whitespace in local VCS diffs
+appearance = "system"        # or "dark" / "light"
+mouse = true
+leader = ";"                  # configurable prefix for leader shortcuts
+editor = "nvim"               # editor for `e` / `:edit`; overrides $EDITOR
+comment_vim = true           # vim modal editing in the review comment box
+relative_line_numbers = false # show rendered-row distances in the diff gutter
+scroll_offset = 5
+
+[[comment_types]]
+id = "issue"
+color = "red"
+label = "**issue**"
+definition = "must fix before merge"
+
+[[comment_types]]
+id = "question"
+color = "green"
+label = "**question**"
+definition = "must fix before merge"
+
+[[comment_types]]
+id = "suggestion"
+color = "blue"
+label = "**suggestion**"
+definition = "non-blocking suggestion"
+
+[[comment_types]]
+id = "nitpick"
+color = "yellow"
+label = "**nitpick**"
+definition = "blocking, low-severity issue"
+
+# vim: ft=toml

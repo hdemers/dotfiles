@@ -420,7 +420,7 @@ return {
   },
   {
     'MeanderingProgrammer/render-markdown.nvim',
-    dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' },
+    dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons', 'folke/snacks.nvim' },
     config = function()
       -- Helper to darken a hex color by a percentage
       local function darken_color(hex, percent)
@@ -476,6 +476,48 @@ return {
           border = 'thick',
         },
       }
+
+      -- Keep wrapped table replacements visible in Normal mode when anti-conceal is off.
+      -- This patches a private API; virtual rows are not directly editable.
+      local updater = require('render-markdown.core.ui').updater
+      local original_hide = updater.hide
+      updater.hide = function(self, extmark, range)
+        local mark = extmark:get()
+        if mark.replace and not self.config.anti_conceal.enabled and self.mode == 'n' then
+          -- Let the original function check render modes without its cursor-row exception.
+          local proxy = setmetatable({
+            get = function()
+              local copy = vim.tbl_extend('force', {}, mark)
+              copy.replace = nil
+              return copy
+            end,
+          }, { __index = extmark })
+          return original_hide(self, proxy, range)
+        end
+        return original_hide(self, extmark, range)
+      end
+
+      local snacks = require 'snacks'
+      local state = require 'render-markdown.state'
+      local render = require 'render-markdown.api'
+      local concealcursor_by_buffer = {}
+      snacks.toggle({
+        name = 'Markdown anti-conceal',
+        get = function()
+          return state.get(vim.api.nvim_get_current_buf()).anti_conceal.enabled
+        end,
+        set = function(enabled)
+          local buf = vim.api.nvim_get_current_buf()
+          local config = state.get(buf)
+          local concealcursor = config.win_options.concealcursor
+          if concealcursor_by_buffer[buf] == nil then
+            concealcursor_by_buffer[buf] = concealcursor.rendered
+          end
+          config.anti_conceal.enabled = enabled
+          concealcursor.rendered = enabled and concealcursor_by_buffer[buf] or 'nvic'
+          render.render { buf = buf }
+        end,
+      }):map '<leader>uM'
     end,
   },
   {

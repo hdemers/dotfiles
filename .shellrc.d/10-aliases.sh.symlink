@@ -154,4 +154,6 @@ alias gmore=" glow --pager -w 110"
 
 alias marimo-edit="uv run --no-sync --with marimo marimo edit --no-token"
 
+alias jws="jj-workspace pool status"
+
 # vim: filetype=sh

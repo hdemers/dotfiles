@@ -15,6 +15,11 @@ return {
         gitgutter = true,
         which_key = true,
       },
+      -- custom_highlights = function(colors)
+      --   return {
+      --     ['@markup.raw.markdown_inline'] = { link = 'character' },
+      --   }
+      -- end,
     },
     config = function(_, opts)
       require('catppuccin').setup(opts)
@@ -60,7 +65,7 @@ return {
     'folke/tokyonight.nvim',
     opts = {
       style = 'moon',
-      on_highlights = function(hl, c)
+      on_highlights = function(hl, _)
         hl.MiniStatuslineFilename = { link = 'MiniStatuslineInactive' }
         hl['@markup.raw.markdown_inline'] = { link = 'Function' }
       end,

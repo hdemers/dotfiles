@@ -15,6 +15,18 @@ return {
     event = 'VeryLazy',
     opts = {
       preset = 'modern',
+      filter = function(mapping)
+        if not vim.t.show_me_id or mapping.mode ~= 'n' then
+          return true
+        end
+        local prefix = vim.keycode((vim.g.mapleader or '\\') .. 't')
+        local lhs = vim.keycode(mapping.lhs)
+        if lhs == prefix or lhs:sub(1, #prefix) ~= prefix then
+          return true
+        end
+        -- Hide unrelated entries, not their actual mappings.
+        return type(mapping.desc) == 'string' and mapping.desc:find('^ShowMe:') ~= nil
+      end,
     },
     init = function()
       local wk = require 'which-key'
@@ -26,6 +38,20 @@ return {
         { '<leader>s', group = 'Search' },
         { '<leader>a', group = 'AI' },
       }
+
+      -- WhichKey caches by buffer, but a source buffer can also be in a tour tab.
+      vim.api.nvim_create_autocmd('TabEnter', {
+        group = vim.api.nvim_create_augroup('which-key-tour-context', { clear = true }),
+        callback = function()
+          -- Tour metadata and local mappings are installed after TabEnter.
+          vim.schedule(function()
+            local buffers = package.loaded['which-key.buf']
+            if buffers then
+              buffers.clear()
+            end
+          end)
+        end,
+      })
     end,
     keys = {
       {
@@ -420,7 +446,11 @@ return {
   },
   {
     'MeanderingProgrammer/render-markdown.nvim',
-    dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons', 'folke/snacks.nvim' },
+    dependencies = {
+      'nvim-treesitter/nvim-treesitter',
+      'nvim-tree/nvim-web-devicons',
+      'folke/snacks.nvim',
+    },
     config = function()
       -- Helper to darken a hex color by a percentage
       local function darken_color(hex, percent)
@@ -501,23 +531,25 @@ return {
       local state = require 'render-markdown.state'
       local render = require 'render-markdown.api'
       local concealcursor_by_buffer = {}
-      snacks.toggle({
-        name = 'Markdown anti-conceal',
-        get = function()
-          return state.get(vim.api.nvim_get_current_buf()).anti_conceal.enabled
-        end,
-        set = function(enabled)
-          local buf = vim.api.nvim_get_current_buf()
-          local config = state.get(buf)
-          local concealcursor = config.win_options.concealcursor
-          if concealcursor_by_buffer[buf] == nil then
-            concealcursor_by_buffer[buf] = concealcursor.rendered
-          end
-          config.anti_conceal.enabled = enabled
-          concealcursor.rendered = enabled and concealcursor_by_buffer[buf] or 'nvic'
-          render.render { buf = buf }
-        end,
-      }):map '<leader>uM'
+      snacks
+        .toggle({
+          name = 'Markdown anti-conceal',
+          get = function()
+            return state.get(vim.api.nvim_get_current_buf()).anti_conceal.enabled
+          end,
+          set = function(enabled)
+            local buf = vim.api.nvim_get_current_buf()
+            local config = state.get(buf)
+            local concealcursor = config.win_options.concealcursor
+            if concealcursor_by_buffer[buf] == nil then
+              concealcursor_by_buffer[buf] = concealcursor.rendered
+            end
+            config.anti_conceal.enabled = enabled
+            concealcursor.rendered = enabled and concealcursor_by_buffer[buf] or 'nvic'
+            render.render { buf = buf }
+          end,
+        })
+        :map '<leader>uM'
     end,
   },
   {
@@ -874,6 +906,28 @@ return {
       'nvim-treesitter/nvim-treesitter',
       'MeanderingProgrammer/render-markdown.nvim',
     },
+    config = function(_, opts)
+      -- Ensure the global lovely-mermaid npm package exists; install it once if missing.
+      local wrapper = vim.fn.stdpath 'config' .. '/mermaid/lovely-render.mjs'
+      if vim.fn.executable 'node' == 0 or vim.fn.executable 'npm' == 0 then
+        vim.notify(
+          'render-markdown-mermaid: node/npm not found, mermaid diagrams will not render',
+          vim.log.levels.WARN
+        )
+      elseif vim.system({ 'node', wrapper, '--check' }):wait().code ~= 0 then
+        vim.notify 'Installing lovely-mermaid (npm install -g lovely-mermaid)…'
+        local install = vim.system({ 'npm', 'install', '-g', 'lovely-mermaid' }):wait()
+        if install.code == 0 then
+          vim.notify 'lovely-mermaid installed globally'
+        else
+          vim.notify(
+            'Failed to install lovely-mermaid: ' .. vim.trim(install.stderr or ''),
+            vim.log.levels.ERROR
+          )
+        end
+      end
+      require('render-markdown-mermaid').setup(opts)
+    end,
     opts = {
       -- Keep the render-markdown.nvim setup above; don't let this plugin override it.
       auto_setup_render_markdown = false,
@@ -882,9 +936,17 @@ return {
       -- The plugin only knows selkie/bm/termaid/mermaid-ascii/merman-cli, and picks the
       -- argv from the executable's name. 'selkie' as an extra argument makes it use the
       -- selkie argv (`-i - -e ascii -o -`), which `sh -c` ignores as positional
-      -- parameters, so mermaid-term (uv tool install mermaid-term) reads the diagram on
-      -- stdin. `-w` is the maximum diagram width; wider ones fall back to framed source.
-      cmd = { 'sh', '-c', 'exec mermaid-term -w 110 -', 'selkie' },
+      -- parameters, so the lovely-render.mjs wrapper (global lovely-mermaid npm
+      -- package, auto-installed by the config hook above) reads the diagram on stdin.
+      -- 110 is the maximum diagram width; wider ones fall back to framed source.
+      cmd = {
+        'sh',
+        '-c',
+        ('exec node %s 110'):format(
+          vim.fn.shellescape(vim.fn.stdpath 'config' .. '/mermaid/lovely-render.mjs')
+        ),
+        'selkie',
+      },
     },
   },
   {

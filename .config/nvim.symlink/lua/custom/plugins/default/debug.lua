@@ -344,7 +344,12 @@ return {
     init = function()
       -- Document key chains
       require('which-key').add {
-        { '<leader>t', group = 'Unit test' },
+        {
+          '<leader>t',
+          group = function()
+            return vim.t.show_me_id and 'Tour' or 'Unit test'
+          end,
+        },
       }
     end,
     -- stylua: ignore

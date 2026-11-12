@@ -25,7 +25,7 @@ return {
           return true
         end
         -- Hide unrelated entries, not their actual mappings.
-        return type(mapping.desc) == 'string' and mapping.desc:find('^ShowMe:') ~= nil
+        return type(mapping.desc) == 'string' and mapping.desc:find '^ShowMe:' ~= nil
       end,
     },
     init = function()
@@ -486,6 +486,7 @@ return {
       ---@module 'render-markdown'
       ---@type render.md.UserConfig
       require('render-markdown').setup {
+        latex = { enabled = false }, -- Let Snacks render math as images.
         anti_conceal = { ignore = { table_border = true } },
         heading = {
           signs = { '§' },
@@ -562,6 +563,7 @@ return {
       bigfile = { enabled = true },
       bufdelete = { enabled = true },
       explorer = { enabled = true },
+      image = { enabled = true },
       notifier = {
         enabled = true,
         style = 'fancy',

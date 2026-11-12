@@ -1,0 +1,11 @@
+# vim: set ft=desktop:
+[Desktop Entry]
+Type=Application
+Name=Open in existing Neovim
+GenericName=Text Editor
+Comment=Open files in the Neovim instance recorded in the launch directory
+Exec=open-in-nvim %F
+Terminal=false
+# Older shared-mime-info classifies .ts/.tsx as Qt Linguist/Tiled XML files.
+MimeType=text/x-lua;text/markdown;text/x-python;text/x-python3;text/plain;text/x-log;application/json;application/schema+json;application/json5;application/yaml;text/yaml;application/x-yaml;application/toml;application/x-shellscript;text/javascript;application/javascript;text/typescript;application/typescript;text/jsx;text/tsx;text/vnd.trolltech.linguist;application/x-tiled-tsx;text/rust;text/x-rust;text/x-go;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/css;text/x-scss;text/x-sass;application/sql;text/x-patch;text/x-makefile;
+Categories=Utility;TextEditor;

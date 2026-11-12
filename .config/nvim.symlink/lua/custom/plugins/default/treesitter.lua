@@ -23,6 +23,7 @@ return {
         'c',
         'diff',
         'html',
+        'latex',
         'lua',
         'markdown',
         'sql',

@@ -486,7 +486,10 @@ return {
       ---@module 'render-markdown'
       ---@type render.md.UserConfig
       require('render-markdown').setup {
-        latex = { enabled = false }, -- Let Snacks render math as images.
+        latex = {
+          enabled = false,
+          converter = 'latex2text',
+        },
         anti_conceal = { ignore = { table_border = true } },
         heading = {
           signs = { '§' },
@@ -563,7 +566,6 @@ return {
       bigfile = { enabled = true },
       bufdelete = { enabled = true },
       explorer = { enabled = true },
-      image = { enabled = true },
       notifier = {
         enabled = true,
         style = 'fancy',
@@ -969,5 +971,14 @@ return {
         filetypes = { 'md', 'py' },
       }
     end,
+  },
+  {
+    'techwizrd/render-latex.nvim',
+    ft = 'markdown',
+    opts = {
+      render = {
+        text_scale = 0.7,
+      },
+    },
   },
 }

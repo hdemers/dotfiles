@@ -69,6 +69,7 @@
   "outline.nvim": { "branch": "main", "commit": "2a132953b944561d45b52e4541ebfff71934a742" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
   "quarto-vim": { "branch": "master", "commit": "2460228c66ef3e57c2e6687d951d37855748e427" },
+  "render-latex.nvim": { "branch": "main", "commit": "129bce432c822300ad8b0c5f573fcf4ef42d4e52" },
   "render-markdown-mermaid.nvim": { "branch": "master", "commit": "e0d2cc2235636905bee54e9c746f4698a8beadc0" },
   "render-markdown.nvim": { "branch": "main", "commit": "640a3ec6d538bad17c328be373c7cad0293d9589" },
   "resession.nvim": { "branch": "master", "commit": "0983fbdd3fe938c80fb7dd33817f08f428426ac8" },

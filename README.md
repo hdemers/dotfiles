@@ -27,6 +27,28 @@ On a brand new Ubuntu machine, simply execute *install.sh* like so:
 The install script will install git, clone this repository and run `symlink` with
 *overwrite-all* and *create-paths* options.
 
+Browser and file-link routing
+-----------------------------
+
+`.local/bin/xdg-open.symlink` routes Ubuntu distrobox HTTP/HTTPS links through
+`distrobox-host-exec /usr/bin/xdg-open`, using the host's default browser regardless
+of `BROWSER`. Firefox is installed as a host Flatpak; there is no host `firefox`
+executable. Ubuntu files and other schemes stay with the container's system opener,
+including the existing Neovim file associations. Other distroboxes keep their local
+opener, and the Slack Flatpak keeps its work-dev Chrome route.
+
+`.local/share/applications/firefox-host.desktop.symlink` also delegates to host
+`xdg-open` for applications that launch the desktop handler directly via GIO.
+Install it as `~/.local/share/applications/firefox-host.desktop` with the usual
+symlinker, then run `update-desktop-database ~/.local/share/applications`.
+
+Routing tests use fake executables and do not open browsers or editors:
+
+```sh
+uv run python3 -m unittest discover -s .local/bin/tests -p test_xdg_open.py
+shellcheck .local/bin/xdg-open.symlink
+```
+
 Zsh / Zellij command-block browsing
 -----------------------------------
 

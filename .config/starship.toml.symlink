@@ -1,6 +1,123 @@
+# Default $all order, with $vcs spliced in after $directory:
+# the vcs module (jj_*/git_*/...) is not part of $all.
+# See https://starship.rs/config/#default-prompt-format
+format = """
+$username\
+$hostname\
+$localip\
+$shlvl\
+$singularity\
+$kubernetes\
+$nats\
+$directory\
+$vcs\
+$vcsh\
+$fossil_branch\
+$fossil_metrics\
+$git_branch\
+$git_commit\
+$git_state\
+$git_metrics\
+$git_status\
+$hg_branch\
+$hg_state\
+$pijul_channel\
+$docker_context\
+$package\
+$bun\
+$c\
+$cmake\
+$cobol\
+$cpp\
+$daml\
+$dart\
+$deno\
+$dotnet\
+$elixir\
+$elm\
+$erlang\
+$fennel\
+$fortran\
+$gleam\
+$golang\
+$gradle\
+$haskell\
+$haxe\
+$helm\
+$java\
+$julia\
+$kotlin\
+$lua\
+$maven\
+$mojo\
+$nim\
+$nodejs\
+$ocaml\
+$odin\
+$opa\
+$perl\
+$php\
+$pulumi\
+$purescript\
+$python\
+$quarto\
+$raku\
+$rlang\
+$red\
+$ruby\
+$rust\
+$scala\
+$solidity\
+$swift\
+$terraform\
+$typst\
+$vlang\
+$vagrant\
+$xmake\
+$zig\
+$buf\
+$guix_shell\
+$nix_shell\
+$conda\
+$pixi\
+$meson\
+$spack\
+$memory_usage\
+$aws\
+$gcloud\
+$openstack\
+$azure\
+$direnv\
+$env_var\
+$mise\
+$crystal\
+$custom\
+$sudo\
+$cmd_duration\
+$line_break\
+$jobs\
+$battery\
+$time\
+$status\
+$container\
+$netns\
+$os\
+$shell
+"""
+
+[vcs]
+# jj first: jj repos use the git backend, so git would otherwise win.
+order = ["jj", "git"]
+# vcs bypasses the submodules' `disabled` setting, so without this it would
+# still render git modules in git repos (they are disabled below).
+git_modules = ""
+
+[gcloud]
+disabled = true
+
 [aws]
 format = 'on [$symbol($profile )(\[$duration\] )]($style)'
-disabled = false
+disabled = true
 style = 'blue'
 symbol = 'aws:'
 
@@ -49,11 +166,15 @@ style = 'blue'
 
 # custom module for jj status
 # See https://github.com/dmmulroy/jj-starship
-[custom.jj]
-description = "The current jj status"
-when = "jj-starship detect"
-shell = ["jj-starship", "--jj-symbol", " ", "--id-length", "6", "--bookmarks-display-limit", "2"]
-format = "$output "
+# [custom.jj]
+# description = "The current jj status"
+# when = "jj-starship detect"
+# shell = ["jj-starship", "--jj-symbol", " ", "--id-length", "6", "--bookmarks-display-limit", "2"]
+# format = "$output "
+
+[jj_bookmark]
+# ignore_names = ["main", "master"]
+diverged_symbol = "⇕"
 
 # optionally disable git modules when JJ is found.
 # note that you'll need to add ${custom.git_branch}, ${custom.git_commit} etc
@@ -74,3 +195,4 @@ disabled = true
 symbol = "─"
 style = "blue"
 
+# vim: ft=toml

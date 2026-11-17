@@ -1,7 +1,7 @@
 # vim: ft=yaml
 parserPreset:
   parserOpts:
-    headerPattern: "^(.+?\\s+)?(\\w[\\w-]*)?(?:\\(([\\w$@.\\-*/ ]*)\\))?:\\s*(.*)$"
+    headerPattern: "^(.+?\\s+)?(\\w[\\w-]*)?(?:\\(([\\w$@.\\-*/ ]*)\\))?!?:\\s*(.*)$"
     headerCorrespondence:
       - prefix
       - type

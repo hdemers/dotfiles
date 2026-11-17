@@ -102,7 +102,8 @@ $status\
 $container\
 $netns\
 $os\
-$shell
+$shell\
+$character
 """
 
 [vcs]
@@ -163,14 +164,6 @@ style = 'green'
 disabled = false
 format = '[$time]($style) '
 style = 'blue'
-
-# custom module for jj status
-# See https://github.com/dmmulroy/jj-starship
-# [custom.jj]
-# description = "The current jj status"
-# when = "jj-starship detect"
-# shell = ["jj-starship", "--jj-symbol", " ", "--id-length", "6", "--bookmarks-display-limit", "2"]
-# format = "$output "
 
 [jj_bookmark]
 # ignore_names = ["main", "master"]

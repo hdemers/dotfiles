@@ -412,13 +412,6 @@ config.keys = {
     mods = 'ALT',
     action = wezterm.action.ActivateTabRelative(1),
   },
-  -- Allow Shift-Enter to send a literal Enter to the terminal. Useful in Claude
-  -- Code among other places.
-  {
-    key = 'Enter',
-    mods = 'SHIFT',
-    action = wezterm.action { SendString = '\x1b\r' },
-  },
 }
 
 return config

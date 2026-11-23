@@ -395,7 +395,15 @@ keybinds clear-defaults=true {
 // changing these requires a restart to take effect
 plugins {
     about location="zellij:about"
-    compact-bar location="zellij:compact-bar"
+    compact-bar location="file:/home/hdemers/Projets/workbench/projects/zellij-plugins/zellij-custom-bar/dist/zellij-custom-bar.wasm" {
+        role "compact-bar"
+        done_marker_color "#214F2F"
+        blocked_marker_color "#F54927"
+        failed_marker_color "#F02D2D"
+        bell_marker_color "theme"
+        muted_marker_color "theme"
+        working_marker_color "#1526BC"
+    }
     configuration location="zellij:configuration"
     filepicker location="zellij:strider" {
         cwd "/"

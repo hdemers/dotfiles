@@ -189,7 +189,7 @@ local function distrobox_tab_action(name)
           '-c',
           'exec /usr/bin/distrobox enter '
             .. name
-            .. " -- /bin/bash -c '"
+            .. " --no-workdir -- /bin/bash -c '"
             .. [[printf "\033]1337;SetUserVar=CONTAINER_ID=%s\007" "$(printf %s "$CONTAINER_ID" | base64 -w0)"; exec /home/linuxbrew/.linuxbrew/bin/zellij attach --forget -c ]]
             .. name
             .. "'",

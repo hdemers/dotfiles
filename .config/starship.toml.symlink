@@ -2,6 +2,9 @@
 # the vcs module (jj_*/git_*/...) is not part of $all.
 # See https://starship.rs/config/#default-prompt-format
 format = """
+$fill \
+$time\
+$line_break\
 $username\
 $hostname\
 $localip\
@@ -97,7 +100,6 @@ $cmd_duration\
 $line_break\
 $jobs\
 $battery\
-$time\
 $status\
 $container\
 $netns\
@@ -163,7 +165,7 @@ style = 'green'
 [time]
 disabled = false
 format = '[$time]($style) '
-style = 'blue'
+style = 'fg:237'
 
 [jj_bookmark]
 # ignore_names = ["main", "master"]
@@ -186,6 +188,6 @@ disabled = true
 
 [fill]
 symbol = "─"
-style = "blue"
+style = "fg:237"
 
 # vim: ft=toml

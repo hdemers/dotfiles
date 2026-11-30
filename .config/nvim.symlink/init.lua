@@ -183,7 +183,23 @@ vim.keymap.set(
 vim.keymap.set('n', '<leader>ba', '<C-^>', { desc = 'Alternate file' })
 -- Close buffers
 vim.keymap.set('n', '<leader>q', ':close <CR>', { desc = 'Close buffer' })
+-- Tab related keymaps
 vim.keymap.set('n', '<leader>w', ':tabclose <CR>', { desc = 'Close tab' })
+vim.keymap.set('n', '<leader>1', '1gt', { desc = 'Go to 1st tab' })
+vim.keymap.set('n', '<leader>2', '2gt', { desc = 'Go to 2nd tab' })
+vim.keymap.set('n', '<leader>3', '3gt', { desc = 'Go to 3rd tab' })
+vim.keymap.set('n', '<leader>4', '4gt', { desc = 'Go to 4th tab' })
+vim.keymap.set('n', '<leader>5', '5gt', { desc = 'Go to 5th tab' })
+vim.keymap.set('n', '<leader>6', '6gt', { desc = 'Go to 6th tab' })
+vim.keymap.set('n', '<leader>7', '7gt', { desc = 'Go to 7th tab' })
+vim.keymap.set('n', '[a', 'gT', { desc = 'Previous tab' })
+vim.keymap.set('n', ']a', 'gt', { desc = 'Next tab' })
+-- Jump back to the last tab we left (vim's g:lasttab equivalent)
+vim.keymap.set({ 'n', 'v' }, '<C-l>', function()
+  if vim.g.lasttab and vim.g.lasttab ~= vim.fn.tabpagenr() then
+    vim.cmd('tabnext ' .. vim.g.lasttab)
+  end
+end, { desc = 'Go to previous tab' })
 
 -- tmux uses Ctrl-A as its prefix, so we can't use it in Neovim. Let's remap some.
 vim.keymap.set({ 'n', 'v' }, '<C-s>', '<C-a>', { noremap = true, silent = true })
@@ -204,6 +220,14 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
   callback = function()
     vim.highlight.on_yank()
+  end,
+})
+
+-- Remember the last tab we left, so <C-l> can jump back to it
+vim.api.nvim_create_autocmd('TabLeave', {
+  desc = 'Remember last tab',
+  callback = function()
+    vim.g.lasttab = vim.fn.tabpagenr()
   end,
 })
 

@@ -40,6 +40,13 @@ merge-tool-edits-conflict-markers = true
 # All my branches descendants of trunk but ancestors of dev (if present) and
 # excluding staging and/or dev.
 'my-shared-branches' = 'downstream(trunk(), bookmarks() & ~present(dev):: & ~trunk() & ~present(staging)) & mine()'
+# Working copies of the workspaces past dev.
+'dev-workspaces' = 'working_copies() & present(dev)::'
+# Top of the dev stack: the topmost bookmark past dev, ignoring bookmarks inside a
+# workspace's own chain, i.e. ancestors of a working copy that are not ancestors of
+# the point where all workspaces fork. Wrong if a bookmark sits on a head no
+# workspace builds on, or if fewer than two lines of workspaces are past dev.
+'default-dev-tip' = 'heads((bookmarks() & present(dev)::) ~ (::dev-workspaces ~ ::fork_point(dev-workspaces)))'
 # 'remote-branch(x)' = 'fork_point(x | trunk())+::x'
 
 [remotes.origin]

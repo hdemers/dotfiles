@@ -25,7 +25,9 @@
 # ==========================
 # # The config file consists of simple key-value pairs,
 # # separated by equals signs.
-font-family = "Sudo Var"
+font-family = "Ioskeley Mono Term"
+# font-family = "Sudo Var"
+font-size = 14
 # window-padding-x = 2
 #
 # # Spacing around the equals sign does not matter.
@@ -48,11 +50,15 @@ font-family = "Sudo Var"
 # # Just for example:
 # resize-overlay-duration = 4s 200ms
 command=/usr/bin/zsh
-# window-decoration = none
+window-decoration = none
 theme = TokyoNight Storm
 
-keybind = alt+h=goto_split:left
-keybind = alt+l=goto_split:right
+# keybind = alt+h=goto_split:left
+# keybind = alt+l=goto_split:right
+keybind = alt+left=previous_tab
+keybind = alt+right=next_tab
+keybind = ctrl+page_up=unbind
+keybind = ctrl+page_down=unbind
 
 window-height = 60
 window-width = 200

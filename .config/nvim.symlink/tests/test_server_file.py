@@ -17,6 +17,13 @@ import pynvim
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1]
+SHOW_ME = Path(os.environ.get(
+  'SHOW_ME_ROOT', '/home/hdemers/Projets/workbench/projects/nvim/show-me.nvim'
+))
+
+
+def show_me_action(nvim: StartedNeovim) -> None:
+  nvim.nvim.exec_lua("vim.api.nvim_exec_autocmds('User', {pattern='ShowMeBeforeAction'})")
 
 
 class StartedNeovim:
@@ -136,9 +143,11 @@ class ServerFileTests(unittest.TestCase):
     server_file = self.project / '.nvim.server'
     server_file.write_text('visible-server\n', encoding='utf-8')
 
-    self.start('headless', visible=False)
-
+    headless = self.start('headless', visible=False)
     self.assertEqual(server_file.read_text(encoding='utf-8'), 'visible-server\n')
+    server_file.unlink()
+    show_me_action(headless)
+    self.assertFalse(server_file.exists())
 
   def test_exit_removes_the_record_owned_by_that_visible_instance(self) -> None:
     nvim = self.start('owner')
@@ -155,10 +164,83 @@ class ServerFileTests(unittest.TestCase):
     newer = self.start('newer')
     server_file = self.project / '.nvim.server'
 
+    show_me_action(older)
     older.close()
     self.instances.remove(older)
 
     self.assertEqual(server_file.read_text(encoding='utf-8'), f'{newer.socket}\n')
+
+  @unittest.skipUnless((SHOW_ME / 'plugin/show-me.lua').is_file(), 'show-me.nvim not installed')
+  def test_showme_repairs_the_original_record_before_the_picker_and_on_lua_calls(self) -> None:
+    nvim = self.start('older')
+    newer = self.start('newer')
+    newer.close()
+    self.instances.remove(newer)
+    record = self.project / '.nvim.server'
+    self.assertFalse(record.exists())  # Normal exit of the newer editor removed its record.
+
+    later = self.root / 'later'
+    later.mkdir()
+    nvim.nvim.command(f'lcd {later}')
+    nvim.nvim.exec_lua("""
+      local plugin, record = ...
+      vim.opt.rtp:prepend(plugin)
+      vim.cmd 'runtime plugin/show-me.lua'
+      vim.ui.select = function()
+        vim.g.address_at_picker = vim.fn.filereadable(record) == 1 and vim.fn.readfile(record)[1] or ''
+      end
+      vim.cmd 'ShowMe tours'
+    """, str(SHOW_ME), str(record))
+    self.assertEqual(nvim.nvim.vars['address_at_picker'], str(nvim.socket))
+    self.assertEqual(record.read_text(), f'{nvim.socket}\n')
+    self.assertEqual(record.stat().st_mode & 0o777, 0o600)
+    before = record.stat()
+    nvim.nvim.exec_lua("require('show-me').ListTours()")
+    after = record.stat()
+    self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
+
+    source = self.project / 'example.lua'
+    source.write_text('return true\n')
+    record.unlink()
+    report = nvim.nvim.exec_lua("""
+      vim.g.mapleader = ','
+      return require('show-me').Tour({{left={filename=..., range={1,1}, message='Review this.'}}})
+    """, str(source))
+    self.assertIsInstance(report, str)
+    self.assertEqual(record.read_text(), f'{nvim.socket}\n')
+    record.unlink()
+    nvim.nvim.command('normal ,ts')
+    self.assertEqual(record.read_text(), f'{nvim.socket}\n')
+    self.assertFalse((later / '.nvim.server').exists())
+    nvim.close()
+    self.instances.remove(nvim)
+    self.assertFalse(record.exists())
+
+  def test_showme_repair_does_not_clobber_a_racing_record_or_a_dangling_symlink(self) -> None:
+    nvim = self.start('repair-race')
+    record = self.project / '.nvim.server'
+    record.unlink()
+    nvim.nvim.exec_lua("""
+      local record = ...
+      local lstat = vim.uv.fs_lstat
+      vim.uv.fs_lstat = function(path, ...)
+        local stat, err, code = lstat(path, ...)
+        if path == record and code == 'ENOENT' then
+          vim.uv.fs_lstat = lstat
+          vim.fn.writefile({'other editor'}, record)
+        end
+        return stat, err, code
+      end
+    """, str(record))
+    show_me_action(nvim)
+    self.assertEqual(record.read_text(), 'other editor\n')
+    record.unlink()
+    target = self.root / 'missing'
+    record.symlink_to(target)
+    show_me_action(nvim)
+    self.assertEqual(record.readlink(), target)
+    self.assertFalse(target.exists())
+    self.assertEqual(list(self.project.glob(',.nvim.server.*')), [])
 
   def test_startup_replaces_a_server_file_symlink_without_changing_its_target(self) -> None:
     target = self.root / 'unrelated'

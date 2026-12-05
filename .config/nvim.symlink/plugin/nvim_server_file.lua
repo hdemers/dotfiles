@@ -1,5 +1,5 @@
 local uv = vim.uv
-local published_path
+local published_path -- Pinned at VimEnter; :cd, :tcd and :lcd must not move the record.
 local published_address
 
 local function warn(message)
@@ -58,11 +58,27 @@ local function read_regular_file(path)
   return content
 end
 
-local function publish(path, address)
+local function publish(missing_only)
+  local path, address = published_path, vim.v.servername
+  if not path or address == '' or #vim.api.nvim_list_uis() == 0 then
+    return
+  end
+
+  if missing_only then
+    local stat, err, code = uv.fs_lstat(path)
+    if stat then
+      return -- Includes directories and dangling symlinks; none are ours to replace.
+    end
+    if code ~= 'ENOENT' then
+      warn(string.format('Could not inspect Neovim server address: %s', err))
+      return
+    end
+  end
+
   local directory = vim.fn.fnamemodify(path, ':h')
   local fd, temporary = create_temporary(directory)
   if not fd then
-    return false
+    return
   end
 
   local content = address .. '\n'
@@ -76,16 +92,21 @@ local function publish(path, address)
         write_error or close_error
       )
     )
-    return false
+    return
   end
 
-  local renamed, rename_error = uv.fs_rename(temporary, path)
-  if renamed then
-    return true
+  -- Startup replaces the previous record. Repair must not replace anything,
+  -- even if another editor publishes between the lstat and this installation.
+  local install = missing_only and uv.fs_link or uv.fs_rename
+  local installed, install_error, code = install(temporary, path)
+  if missing_only or not installed then
+    remove_temporary(temporary)
   end
-  remove_temporary(temporary)
-  warn(string.format('Could not publish Neovim server address: %s', rename_error))
-  return false
+  if installed then
+    published_address = address
+  elseif not (missing_only and code == 'EEXIST') then
+    warn(string.format('Could not publish Neovim server address: %s', install_error))
+  end
 end
 
 local function restore_foreign_claim(claim, path)
@@ -178,17 +199,16 @@ end
 vim.api.nvim_create_autocmd('VimEnter', {
   group = vim.api.nvim_create_augroup('nvim-server-file', { clear = true }),
   callback = function()
-    local address = vim.v.servername
-    if #vim.api.nvim_list_uis() == 0 or address == '' then
-      return
-    end
+    published_path = vim.fs.joinpath(vim.fn.getcwd(), '.nvim.server')
+    publish(false)
+  end,
+})
 
-    local directory = vim.fn.getcwd()
-    local path = directory .. '/.nvim.server'
-    if publish(path, address) then
-      published_path = path
-      published_address = address
-    end
+vim.api.nvim_create_autocmd('User', {
+  group = 'nvim-server-file',
+  pattern = 'ShowMeBeforeAction',
+  callback = function()
+    publish(true)
   end,
 })
 

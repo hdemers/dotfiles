@@ -637,6 +637,164 @@ zellij_orphans() {
     fi
 }
 
+ghostty-tab-theme() {
+  local theme_name="${1:-}" theme_file="" dir
+
+  if [[ -z "$theme_name" ]]; then
+    echo "usage: ghostty-tab-theme <theme-name>  (see 'ghostty +list-themes')" >&2
+    return 1
+  fi
+  # 'ghostty +list-themes' annotates built-ins with " (resources)"; strip it so a
+  # name pasted straight out of that list still resolves.
+  theme_name=${theme_name%\ (resources)}
+
+  # Candidate theme directories, first hit wins. Ghostty's built-in themes are
+  # ordinary files under <prefix>/share/ghostty/themes. Homebrew's ghostty-linux
+  # cask hides that prefix behind a version-pinned AppDir
+  # (…/Caskroom/ghostty-linux/<ver>/AppDir/share/ghostty/themes), so walk up from
+  # the binary's own directory testing both the plain prefix and AppDir layouts
+  # instead of hardcoding an install path.
+  local -a candidates=()
+  local -A seen=()
+  local cand
+  for cand in \
+    ${GHOSTTY_THEMES_DIR:+"$GHOSTTY_THEMES_DIR"} \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/themes" \
+    "$HOME/.config/ghostty/themes"; do
+    [[ -n "$cand" && -z "${seen[$cand]}" ]] && { seen[$cand]=1; candidates+=("$cand"); }
+  done
+  if command -v ghostty &>/dev/null; then
+    local d
+    d=$(dirname "$(readlink -f "$(command -v ghostty)")")
+    local i
+    for ((i = 0; i < 5; i++)); do
+      for cand in "${d%/}/share/ghostty/themes" "${d%/}/AppDir/share/ghostty/themes"; do
+        [[ -z "${seen[$cand]}" ]] && { seen[$cand]=1; candidates+=("$cand"); }
+      done
+      [[ "$d" == "/" ]] && break
+      d=$(dirname "$d")
+    done
+  fi
+  for cand in "/usr/share/ghostty/themes" "/usr/local/share/ghostty/themes"; do
+    [[ -z "${seen[$cand]}" ]] && { seen[$cand]=1; candidates+=("$cand"); }
+  done
+
+  for dir in "${candidates[@]}"; do
+    if [[ -f "$dir/$theme_name" ]]; then
+      theme_file="$dir/$theme_name"
+      break
+    fi
+  done
+
+  if [[ -z "$theme_file" ]]; then
+    echo "ghostty-tab-theme: theme '$theme_name' not found." >&2
+    echo "  searched:" >&2
+    printf '    %s\n' "${candidates[@]}" >&2
+    echo "  names: ghostty +list-themes; custom themes go in ~/.config/ghostty/themes" >&2
+    return 1
+  fi
+
+  # Parse the theme file and apply colors to the current tab via OSC sequences.
+  # Ghostty's VT reference documents OSC 4/10/11/12 (change) and 104/110/111/112
+  # (reset), which is all this and ghostty-tab-theme-reset below emit. Selection
+  # and cursor-text colors have no OSC sequence, so they are deliberately ignored.
+  local key val
+  while IFS='=' read -r key val; do
+    # Trim in bash: the old `$(echo … | xargs)` forked twice per line per key.
+    key=${key//[[:space:]]/}
+    val=${val#"${val%%[![:space:]]*}"}
+    val=${val%"${val##*[![:space:]]}"}
+    [[ -z "$key" ]] && continue
+    case "$key" in
+      background) printf "\033]11;%s\007" "$val" ;;
+      foreground) printf "\033]10;%s\007" "$val" ;;
+      cursor-color) printf "\033]12;%s\007" "$val" ;;
+      palette)
+        # Format in theme file is "index=#hex" (e.g., 4=#89b4fa)
+        local idx="${val%%=*}"
+        local hex="${val#*=}"
+        printf "\033]4;%s;%s\007" "$idx" "$hex"
+        ;;
+    esac
+  done < "$theme_file"
+}
+
+# Reset the current tab back to your global Ghostty config theme
+ghostty-tab-theme-reset() {
+  printf "\033]104\007\033]110\007\033]111\007\033]112\007"
+}
+
+session() {
+    # Each target has a same-named Zellij session, created on first attach.
+    local name=${1:-} zj=${ZELLIJ_BIN:-zellij} host names boxes theme='' themed=0 rc=0
+
+    if [[ -n "${CONTAINER_ID:-}" ]]; then
+        echo "session: already inside '$CONTAINER_ID'; exit it first" >&2
+        return 1
+    fi
+
+    if ! command -v "$zj" &>/dev/null; then
+        echo "session: $zj not found on the host" >&2
+        return 1
+    fi
+    zj=$(command -v "$zj")
+    host=$(hostname) || return 1
+    names=$host
+    if [[ "$name" != "$host" ]] && command -v distrobox &>/dev/null; then
+        if boxes=$(distrobox list --no-color); then
+            # The NAME column follows the first |. The hostname wins a name collision.
+            boxes=$(printf '%s\n' "$boxes" | awk -F'|' -v host="$host" 'NR > 1 && NF > 1 {
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+                if ($2 != "" && $2 != host) print $2
+            }')
+            [[ -z "$boxes" ]] || names+=$'\n'"$boxes"
+        else
+            echo "session: could not list distroboxes; only $host is available" >&2
+        fi
+    fi
+
+    if [[ -z "$name" ]]; then
+        if ! command -v fzf &>/dev/null; then
+            echo "session: pass a hostname or distrobox name, or install fzf to pick one" >&2
+            return 1
+        fi
+        name=$(printf '%s\n' "$names" | fzf --prompt='host or distrobox: ' --height=40 --reverse) || return 130
+        [[ -n "$name" ]] || return 130
+    elif [[ "$name" == *$'\n'* ]] || ! printf '%s\n' "$names" | grep -qxF -- "$name"; then
+        echo "session: not the hostname or a known distrobox: $name" >&2
+        if [[ -n "$names" ]]; then
+            echo "session: available:" >&2
+            printf '%s\n' "$names" | sed 's/^/  /' >&2
+        fi
+        return 1
+    fi
+
+    case "$name" in
+        ubuntu) theme="Catppuccin Macchiato" ;;
+        work-dev | work-vpn) theme="TokyoNight Moon" ;;
+        neptune) theme="Kanagawa Wave" ;;
+    esac
+
+    if [[ -n "$theme" ]] && command -v ghostty &>/dev/null; then
+        ghostty-tab-theme "$theme" && themed=1
+    fi
+
+    # Set the outer terminal's tab title (OSC 2) before attaching to Zellij.
+    if [[ -t 1 ]]; then
+        printf '\033]2;%s\007' "$name"
+    fi
+
+    if [[ "$name" == "$host" ]]; then
+        "$zj" attach -c --forget "$name" || rc=$?
+    else
+        distrobox enter "$name" --no-workdir -- "$zj" attach -c --forget "$name" || rc=$?
+    fi
+
+    (( themed )) && ghostty-tab-theme-reset
+
+    return $rc
+}
+
 # Export functions for subshells, but only in bash (not zsh)
 if [[ -n "$BASH_VERSION" ]]; then
     export -f ntfy

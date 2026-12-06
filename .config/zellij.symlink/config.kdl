@@ -515,7 +515,7 @@ pane_frames false
 // Examples:
 //
 // copy_command "xclip -selection clipboard" // x11
-copy_command "wl-copy"                    // wayland
+// copy_command "wl-copy"                    // wayland
 // copy_command "pbcopy"                     // osx
 // 
 // copy_command "pbcopy"
@@ -616,7 +616,8 @@ support_kitty_keyboard_protocol true
 // Default: true
 // 
 // show_release_notes false
-stacked_pane_list false
+stacked_pane_list true
+stacked_pane_list_orientation "horizontal"
 
 web_server false
 web_server_ip "0.0.0.0"

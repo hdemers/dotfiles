@@ -56,7 +56,7 @@
 <Super>f,gtk-launch org.mozilla.firefox.desktop,org.mozilla.firefox,
 
 # Terminal
-<Super>l,gtk-launch wezterm.desktop,org.wezfurlong.wezterm,
+<Super>l,gtk-launch herdr-app.desktop,herdr-app,
 
 # Todoist
 <Super>t,gtk-launch com.google.Chrome.flextop.chrome-okhfeehhillipaleckndoboggdkcebmo-Profile_3.desktop,,Google Tasks,

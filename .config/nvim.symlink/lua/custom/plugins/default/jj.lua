@@ -87,11 +87,11 @@ return {
           },
           revsets = {
             {
-              revset = 'present(staging)..present(dev) ~ present(dev)',
+              revset = 'coalesce(present(staging), trunk())..present(dev) ~ present(dev)',
               hl_group = 'JjLogDev',
             },
             {
-              revset = 'present(master)..present(staging) ~ present(staging)',
+              revset = 'trunk()..present(staging) ~ present(staging)',
               hl_group = 'JJTrunk',
             },
           },
@@ -110,7 +110,7 @@ return {
           ['S'] = {
             fn = function(state, ctx)
               require('jujutsu.jj').run(
-                string.format('rebase -r %s -B dev', ctx.item),
+                string.format('integrate -r %s', ctx.item),
                 { cwd = state.cwd }
               )
             end,

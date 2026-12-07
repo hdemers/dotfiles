@@ -26,7 +26,6 @@ merge-args = [
 merge-tool-edits-conflict-markers = true
 
 [revset-aliases]
-'bases' = 'staging'
 'downstream(x,y)' = '(x::y) & y'
 # The octopus bookmark, aka mega merge commit. That's either staging or dev,
 # whichever comes first: trunk() -> staging -> dev.
@@ -73,6 +72,7 @@ d = ["log", "-T", 'bookmarks ++ ":\n" ++ description', "--no-graph"]
 # precommit = ["util", "exec", "--", "jj-precommit"]
 push-my-shared-branches = ["git", "push", "-r", "my-shared-branches"]
 push = ["git", "push", "-r", "my-shared-branches"]
+integrate = ["rebase", "-B", "dev"]
 
 # The following shows a ◇ symbol to indicate a mutable commit that's an
 # ancestor of a bookmark ("on a branch" in Git terms). This helps me see which
@@ -86,7 +86,7 @@ log_node = '''
   if(bookmarks.filter(|x| x.name() == "staging"), label("staging_node", "◆"),
   if(bookmarks.filter(|x| x.name() == "dev"), label("dev_node", "◇"),
   if(self.contained_in("trunk()..present(staging)"), label("main_node", "◇"),
-  if(self.contained_in("present(staging)..present(dev)"), label("staging_node", "◇"),
+  if(self.contained_in("coalesce(present(staging), trunk())..present(dev)"), label("staging_node", "◇"),
   if(bookmarks.filter(|x| x.name() == "master" || x.name() == "main"), label("main_node", "◆"),
   if(self && !current_working_copy && !immutable && !conflict && in_branch(self),
     "◇",

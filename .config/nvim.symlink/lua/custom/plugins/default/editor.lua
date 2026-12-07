@@ -372,6 +372,7 @@ return {
       highlight_for_count = true,
     },
   },
+  { 'jeffrom/nvim-osc7577', lazy = false },
   {
     'stevearc/resession.nvim',
     opts = {

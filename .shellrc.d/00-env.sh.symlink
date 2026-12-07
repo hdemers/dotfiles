@@ -79,9 +79,14 @@ export PLAID_USER=hdemers
 export UV_LINK_MODE=hardlink
 export UV_CACHE_DIR=/home/hdemers/.cache/uv
 
-# Workaround for zellij to access sessions when connecting from ssh, but only when on host neptune
-if [[ "$(hostname)" == "neptune" ]]; then
+# Neptune SSH sessions may need a runtime dir for zellij. Keep one supplied by Herdr or login.
+if [[ -z "${XDG_RUNTIME_DIR:-}" && "$(hostname)" == "neptune" ]]; then
     export XDG_RUNTIME_DIR=/run/user/$(id -u)
+fi
+
+# In a box with a separate home, use the desktop app running in the host home.
+if [[ -z ${HERDR_APP_HOME:-} && $HOME == */.distrobox/homes/* && -d ${HOME%%/.distrobox/homes/*}/.config/herdr-app ]]; then
+    export HERDR_APP_HOME="${HOME%%/.distrobox/homes/*}/.config/herdr-app"
 fi
 
 export WORK_DISTROBOX_NAME="work-dev"

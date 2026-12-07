@@ -48,6 +48,7 @@ merge-tool-edits-conflict-markers = true
 # workspace builds on, or if fewer than two lines of workspaces are past dev.
 'default-dev-tip' = 'heads((bookmarks() & present(dev)::) ~ (::dev-workspaces ~ ::fork_point(dev-workspaces)))'
 # 'remote-branch(x)' = 'fork_point(x | trunk())+::x'
+workspace-tips = "working_copies() ~ default@"
 
 [remotes.origin]
 auto-track-bookmarks = "glob:* ~ staging"

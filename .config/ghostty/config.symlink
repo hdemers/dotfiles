@@ -50,7 +50,7 @@ font-size = 14
 # # Just for example:
 # resize-overlay-duration = 4s 200ms
 command=/usr/bin/zsh
-window-decoration = none
+#window-decoration = none
 theme = TokyoNight Storm
 
 # keybind = alt+h=goto_split:left
